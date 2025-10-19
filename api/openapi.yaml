@@ -1,0 +1,390 @@
+openapi: 3.0.0
+info:
+  title: API Экосистемы "Тёплый дом"
+  version: 1.0.0
+  description: |
+    API для управления умными устройствами в экосистеме "Тёплый дом"
+    
+    **Основные микросервисы:**
+    - User Service - управление пользователями и аутентификация
+    - Device Service - управление устройствами
+    - Command Service - отправка команд устройствам
+    - Telemetry Service - сбор телеметрии
+
+servers:
+  - url: https://localhost:8080/api/v1
+    description: Production server
+
+paths:
+  # ==================== User Service ====================
+  /auth/login:
+    post:
+      summary: Аутентификация пользователя
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: "user@example.com"
+              password: "securepassword123"
+      responses:
+        '200':
+          description: Успешная аутентификация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                refresh_token: "def456..."
+                user:
+                  id: "user-123"
+                  email: "user@example.com"
+                  first_name: "Иван"
+                  last_name: "Петров"
+        '401':
+          description: Неверные учетные данные
+
+  /users/{userId}/devices:
+    get:
+      summary: Получить список устройств пользователя
+      tags: [Devices]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: includeOffline
+          in: query
+          schema:
+            type: boolean
+          description: Включать offline устройства
+      responses:
+        '200':
+          description: Список устройств
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceListResponse'
+              example:
+                devices:
+                  - id: "device-123"
+                    name: "Термостат гостиная"
+                    type: "THERMOSTAT"
+                    status: "ONLINE"
+                    house_name: "Мой дом"
+                    last_seen: "2024-01-15T10:30:00Z"
+                  - id: "device-456"
+                    name: "Умный свет кухня"
+                    type: "LIGHT_SWITCH"
+                    status: "OFFLINE"
+                    house_name: "Мой дом"
+                    last_seen: "2024-01-14T18:45:00Z"
+
+  # ==================== Device Service ====================
+  /devices:
+    post:
+      summary: Зарегистрировать новое устройство
+      tags: [Devices]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDeviceRequest'
+            example:
+              name: "Новый термостат"
+              type: "THERMOSTAT"
+              house_id: "house-123"
+              serial_number: "SN123456789"
+              configuration:
+                temp_range: [10, 30]
+                mode: "AUTO"
+      responses:
+        '201':
+          description: Устройство успешно зарегистрировано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceResponse'
+        '400':
+          description: Неверные данные устройства
+
+  /devices/{deviceId}:
+    get:
+      summary: Получить информацию об устройстве
+      tags: [Devices]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Информация об устройстве
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceResponse'
+              example:
+                id: "device-123"
+                name: "Термостат гостиная"
+                type: "THERMOSTAT"
+                status: "ONLINE"
+                house_id: "house-123"
+                configuration:
+                  current_temp: 22.5
+                  target_temp: 23.0
+                  mode: "HEATING"
+                last_seen: "2024-01-15T10:30:00Z"
+                created_at: "2024-01-10T14:20:00Z"
+
+  # ==================== Command Service ====================
+  /devices/{deviceId}/commands:
+    post:
+      summary: Отправить команду устройству
+      tags: [Commands]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCommand'
+            example:
+              action: "SET_TEMPERATURE"
+              parameters:
+                temperature: 23.5
+              priority: "NORMAL"
+      responses:
+        '202':
+          description: Команда принята к исполнению
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+              example:
+                command_id: "cmd-789"
+                status: "PENDING"
+                message: "Команда принята в обработку"
+        '404':
+          description: Устройство не найдено
+        '403':
+          description: Нет прав для управления устройством
+
+  # ==================== Telemetry Service ====================
+  /devices/{deviceId}/telemetry:
+    get:
+      summary: Получить телеметрию устройства
+      tags: [Telemetry]
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Начало периода (ISO format)
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Конец периода (ISO format)
+        - name: metric
+          in: query
+          schema:
+            type: string
+          description: Фильтр по типу метрики
+      responses:
+        '200':
+          description: Данные телеметрии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryResponse'
+              example:
+                device_id: "device-123"
+                metrics:
+                  - type: "TEMPERATURE"
+                    data:
+                      - timestamp: "2024-01-15T10:00:00Z"
+                        value: 22.1
+                      - timestamp: "2024-01-15T10:15:00Z"
+                        value: 22.3
+                  - type: "HUMIDITY"
+                    data:
+                      - timestamp: "2024-01-15T10:00:00Z"
+                        value: 45.0
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # ========== Authentication Schemas ==========
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        refresh_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone:
+          type: string
+
+    # ========== Device Schemas ==========
+    RegisterDeviceRequest:
+      type: object
+      required:
+        - name
+        - type
+        - house_id
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        type:
+          type: string
+          enum: [THERMOSTAT, LIGHT_SWITCH, GATE_CONTROLLER, CAMERA, SMART_PLUG]
+        house_id:
+          type: string
+        serial_number:
+          type: string
+        configuration:
+          type: object
+
+    DeviceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+          enum: [ONLINE, OFFLINE, UPDATING, ERROR]
+        house_id:
+          type: string
+        configuration:
+          type: object
+        last_seen:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    DeviceListResponse:
+      type: object
+      properties:
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceResponse'
+
+    # ========== Command Schemas ==========
+    DeviceCommand:
+      type: object
+      required:
+        - action
+      properties:
+        action:
+          type: string
+          enum: [TURN_ON, TURN_OFF, SET_TEMPERATURE, SET_BRIGHTNESS, OPEN, CLOSE]
+        parameters:
+          type: object
+        priority:
+          type: string
+          enum: [LOW, NORMAL, HIGH]
+          default: "NORMAL"
+
+    CommandResponse:
+      type: object
+      properties:
+        command_id:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, EXECUTING, COMPLETED, FAILED]
+        message:
+          type: string
+        estimated_completion:
+          type: string
+          format: date-time
+
+    # ========== Telemetry Schemas ==========
+    TelemetryResponse:
+      type: object
+      properties:
+        device_id:
+          type: string
+        metrics:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              data:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    timestamp:
+                      type: string
+                      format: date-time
+                    value:
+                      type: number
+                    unit:
+                      type: string

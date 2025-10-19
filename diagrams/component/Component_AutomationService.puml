@@ -1,0 +1,26 @@
+@startuml Диаграмма компонентов "Automation Service"
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container(automation_service, "Automation Service", "Go")
+
+Component(api, "Automation API", "Go", "Управление сценариями и правилами")
+Component(rule_engine, "Rule Engine", "Go", "Выполнение бизнес-логики правил 'Если-То'")
+Component(trigger_manager, "Trigger Manager", "Go", "Обрабатывает входящие события и активирует триггеры")
+Component(scenario_executor, "Scenario Executor", "Go", "Выполняет действия сценария")
+Component(scheduler, "Scheduler", "Go", "Управляет временными триггерами")
+Component(repository, "Rule Repository", "Go", "Хранит правила и сценарии")
+
+ContainerDb(automation_db, "Automation Rules", "PostgreSQL")
+ContainerQueue(msg_broker, "Message Broker", "RabbitMQ")
+Container_Ext(command_service, "Command Service", "Go")
+
+Rel(api, repository, "CRUD операции с правилами")
+Rel(trigger_manager, msg_broker, "Подписывается на DeviceDataReceived", "AMQP")
+Rel(trigger_manager, rule_engine, "Активирует проверку правил при событии")
+Rel(scheduler, rule_engine, "Активирует проверку правил по времени")
+Rel(rule_engine, scenario_executor, "Запускает выполнение сценария при срабатывании")
+Rel(scenario_executor, command_service, "Вызывает API для отправки команд", "HTTP")
+Rel(rule_engine, repository, "Загружает правила для оценки")
+Rel(repository, automation_db, "Чтение/запись", "SQL")
+
+@enduml

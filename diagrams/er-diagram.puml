@@ -1,0 +1,115 @@
+@startuml ER-диаграмма: Экосистема "Тёплый дом"
+
+entity User {
+  * id <<PK>>
+  --
+  * email
+  * password_hash
+  * first_name
+  * last_name
+  * phone
+  * created_at
+  * updated_at
+}
+
+entity House {
+  * id <<PK>>
+  * user_id <<FK>>
+  --
+  * name
+  * address
+  * city
+  * created_at
+}
+
+entity DeviceType {
+  * id <<PK>>
+  --
+  * name
+  * category
+  * description
+  * capabilities
+}
+
+entity Device {
+  * id <<PK>>
+  * house_id <<FK>>
+  * device_type_id <<FK>>
+  --
+  * name
+  serial_number
+  * status
+  * configuration
+  * created_at
+  * last_seen
+}
+
+entity TelemetryData {
+  * id <<PK>>
+  * device_id <<FK>>
+  --
+  * metric_type
+  * value
+  * timestamp
+  * unit
+}
+
+entity AutomationRule {
+  * id: <<PK>>
+  * user_id <<FK>>
+  --
+  * name
+  * trigger_condition
+  * action
+  * is_active
+  * created_at
+}
+
+entity DevicePermission {
+  * id <<PK>>
+  * user_id <<FK>>
+  * device_id <<FK>>
+  --
+  * permission_level
+  * granted_at
+  * expires_at
+}
+
+' Связи между сущностями
+User ||--o{ House : "владеет"
+User ||--o{ AutomationRule : "создает"
+User }o--o{ DevicePermission : "имеет_права"
+
+House ||--o{ Device : "содержит"
+
+DeviceType ||--o{ Device : "имеет_тип"
+
+Device ||--o{ TelemetryData : "генерирует"
+Device }o--o{ DevicePermission : "доступ_к_устройству"
+
+note top of User
+  Пользователи системы
+  Хранит учетные данные
+  и профиль пользователя
+end note
+
+note right of Device
+  Умные устройства в домах
+  Статусы: ONLINE, OFFLINE,
+  ERROR, MAINTENANCE
+end note
+
+note left of TelemetryData
+  Данные телеметрии
+  от устройств
+  (температура, состояние,
+  потребление энергии)
+end note
+
+note bottom of AutomationRule
+  Правила автоматизации
+  "Если-То" для
+  управления устройствами
+end note
+
+@enduml

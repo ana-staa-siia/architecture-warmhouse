@@ -1,0 +1,63 @@
+asyncapi: '2.6.0'
+info:
+  title: Event API - Тёплый дом
+  version: '1.0.0'
+  description: Асинхронные события экосистемы
+
+servers:
+  production:
+    url: rabbitmq.warmhouse.ru
+    protocol: amqp
+    description: Production RabbitMQ server
+
+channels:
+  device.telemetry:
+    publish:
+      message:
+        payload:
+          type: object
+          properties:
+            device_id:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            metrics:
+              type: array
+              items:
+                type: object
+                properties:
+                  type:
+                    type: string
+                  value:
+                    type: number
+                  unit:
+                    type: string
+          example:
+            device_id: "device-123"
+            timestamp: "2024-01-15T10:30:00Z"
+            metrics:
+              - type: "TEMPERATURE"
+                value: 22.5
+                unit: "celsius"
+
+  device.status:
+    publish:
+      message:
+        payload:
+          type: object
+          properties:
+            device_id:
+              type: string
+            old_status:
+              type: string
+            new_status:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+          example:
+            device_id: "device-123"
+            old_status: "ONLINE"
+            new_status: "OFFLINE"
+            timestamp: "2024-01-15T10:35:00Z"

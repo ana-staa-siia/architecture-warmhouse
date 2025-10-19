@@ -1,0 +1,63 @@
+@startuml Диаграмма контейнеров
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(owner, "Владелец дома", "Пользователь системы.")
+
+System_Boundary(ecosystem, "Экосистема 'Тёплый дом'") {
+    Container(spa, "Web Client", "JavaScript", "Одностраничное приложение (React/Vue/Angular) для управления умным домом.")
+    Container(mobile, "Mobile App", "Kotlin, Swift", "Нативное мобильное приложение.")
+    Container(gw, "API Gateway", "Go/nginx", "Единая точка входа, маршрутизация, кеширование.")
+
+    Container(user_service, "User Service (IAM)", "Go", "Аутентификация, авторизация, управление пользователями.")
+    ContainerDb(user_db, "User Database", "PostgreSQL", "Хранит учетные данные, профили, права доступа.")
+    ContainerDb(session_db, "Session Store", "Redis", "Хранит активные сессии и JWT токены.")
+
+    Container(device_service, "Device Service", "Go", "Регистрация и управление устройствами.")
+    ContainerDb(device_db, "Device Registry", "PostgreSQL", "Хранит метаданные устройств.")
+
+    Container(telemetry_service, "Telemetry Service", "Go", "Прием и хранение данных телеметрии.")
+    ContainerDb(telemetry_db, "Telemetry Store", "TimescaleDB", "Хранит исторические данные с датчиков.")
+
+    Container(command_service, "Command Service", "Go", "Обработка и маршрутизация команд на устройства.")
+    ContainerDb(command_db, "Command Store", "PostgreSQL", "Хранит очередь и историю команд.")
+
+    Container(automation_service, "Automation Service", "Go", "Выполнение пользовательских сценариев автоматизации.")
+    ContainerDb(automation_db, "Automation Rules", "PostgreSQL", "Хранит правила и сценарии.")
+
+    Container(notification_service, "Notification Service", "Go", "Отправка уведомлений.")
+    ContainerDb(notification_db, "Notification Templates", "MongoDB", "Хранит шаблоны уведомлений.")
+
+    ContainerQueue(msg_broker, "Message Broker", "RabbitMQ", "Асинхронная коммуникация между сервисами.")
+}
+
+System_Ext(device, "Умное устройство", "Датчик, реле, камера и т.д. Поддерживает стандартные протоколы (MQTT/HTTP).")
+
+Rel(owner, spa, "Использует", "HTTPS")
+Rel(owner, mobile, "Использует", "HTTPS")
+
+Rel(spa, gw, "Вызывает API", "HTTPS")
+Rel(mobile, gw, "Вызывает API", "HTTPS")
+
+Rel(gw, user_service, "Проверяет аутентификацию", "JWT/gRPC")
+Rel(gw, device_service, "Запросы к устройствам", "HTTP")
+Rel(gw, telemetry_service, "Запросы телеметрии", "HTTP")
+Rel(gw, command_service, "Отправка команд", "HTTP")
+Rel(gw, automation_service, "Управление сценариями", "HTTP")
+
+Rel(device, gw, "Отправляет телеметрию / получает команды", "MQTT/HTTP")
+
+Rel(user_service, user_db, "Чтение/запись пользователей", "SQL")
+Rel(user_service, session_db, "Чтение/запись сессий", "Redis Protocol")
+Rel(device_service, device_db, "Чтение/запись", "SQL")
+Rel(telemetry_service, telemetry_db, "Чтение/запись", "SQL")
+Rel(command_service, command_db, "Чтение/запись", "SQL")
+Rel(automation_service, automation_db, "Чтение/запись", "SQL")
+Rel(notification_service, notification_db, "Чтение/запись", "JSON/BSON")
+
+Rel(telemetry_service, msg_broker, "Публикует <color:green>DeviceDataReceived</color>", "AMQP")
+Rel(command_service, msg_broker, "Публикует <color:blue>CommandStatusChanged</color>", "AMQP")
+Rel(automation_service, msg_broker, "Подписывается на <color:green>DeviceDataReceived</color>", "AMQP")
+Rel(notification_service, msg_broker, "Подписывается на <color:blue>CommandStatusChanged</color> и системные события", "AMQP")
+Rel(automation_service, command_service, "Вызывает API для отправки команды", "HTTP")
+
+@enduml

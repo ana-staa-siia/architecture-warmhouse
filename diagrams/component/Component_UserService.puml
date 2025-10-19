@@ -1,0 +1,30 @@
+@startuml Диаграмма компонентов "User Service (IAM)"
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container(user_service, "User Service (IAM)", "Go")
+
+Component(auth_api, "Auth API", "Go", "REST API для аутентификации и управления пользователями")
+Component(user_api, "User Management API", "Go", "CRUD операции с пользователями и профилями")
+Component(auth_manager, "Authentication Manager", "Go", "Управление сессиями, JWT токенами, OAuth2")
+Component(permission_manager, "Permission Manager", "Go", "Управление правами доступа к устройствам")
+Component(password_service, "Password Service", "Go", "Хеширование и верификация паролей")
+Component(session_store, "Session Store", "Go", "Управление активными сессиями")
+Component(user_repository, "User Repository", "Go", "Репозиторий для доступа к данным пользователей")
+Component(permission_repository, "Permission Repository", "Go", "Хранение прав доступа")
+
+ContainerDb(user_db, "User Database", "PostgreSQL")
+ContainerDb(session_db, "Session Store", "Redis")
+Container_Ext(device_service, "Device Service", "Go")
+
+Rel(auth_api, auth_manager, "Обрабатывает логин/логаут")
+Rel(auth_api, password_service, "Верифицирует учетные данные")
+Rel(user_api, user_repository, "Управление пользователями")
+Rel(auth_manager, session_store, "Создает/проверяет сессии")
+Rel(auth_manager, permission_manager, "Проверяет права доступа")
+Rel(permission_manager, permission_repository, "Загружает права пользователя")
+Rel(permission_manager, device_service, "Проверяет существование устройств", "gRPC")
+Rel(user_repository, user_db, "Чтение/запись", "SQL")
+Rel(session_store, session_db, "Чтение/запись", "Key-Value")
+Rel(permission_repository, user_db, "Чтение/запись прав доступа", "SQL")
+
+@enduml
