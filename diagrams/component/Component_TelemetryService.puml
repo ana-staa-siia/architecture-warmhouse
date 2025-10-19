@@ -1,0 +1,29 @@
+@startuml Диаграмма компонентов "Telemetry Service"
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container(telemetry_service, "Telemetry Service", "Go")
+
+Component(mqtt_handler, "MQTT Handler", "Go", "Принимает данные по протоколу MQTT")
+Component(http_handler, "HTTP Handler", "Go", "Принимает данные по REST API")
+Component(validator, "Data Validator", "Go", "Проверяет корректность и целостность данных")
+Component(aggregator, "Data Aggregator", "Go", "Агрегирует данные для оптимизации хранения")
+Component(processor, "Data Processor", "Go", "Обрабатывает и обогащает данные телеметрии")
+Component(query_api, "Query API", "Go", "Предоставляет API для запроса исторических данных")
+Component(repository, "Telemetry Repository", "Go", "Абстракция для работы с хранилищем")
+
+ContainerDb(telemetry_db, "Telemetry Store", "TimescaleDB")
+ContainerQueue(msg_broker, "Message Broker", "RabbitMQ")
+Container_Ext(device_service, "Device Service", "Go")
+
+Rel(mqtt_handler, validator, "Передает данные для валидации")
+Rel(http_handler, validator, "Передает данные для валидации")
+Rel(validator, device_service, "Проверяет существование устройства", "gRPC")
+Rel(validator, aggregator, "Передает валидные данные")
+Rel(aggregator, processor, "Передает агрегированные данные")
+Rel(processor, repository, "Сохраняет данные в хранилище")
+Rel(processor, msg_broker, "Публикует DeviceDataReceived", "AMQP")
+Rel(query_api, repository, "Запрашивает данные для API")
+Rel(repository, telemetry_db, "Чтение/запись", "SQL")
+Rel(query_api, aggregator, "Использует для быстрых агрегированных запросов")
+
+@enduml

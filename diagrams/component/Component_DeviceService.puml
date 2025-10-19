@@ -1,0 +1,23 @@
+@startuml Диаграмма компонентов "Device Service"
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container(device_service, "Device Service", "Go")
+
+Component(api, "REST API Controller", "Go", "Обрабатывает входящие HTTP-запросы (CRUD для устройств)")
+Component(registration, "Device Registration", "Go", "Логика регистрации и аутентификации новых устройств")
+Component(provisioning, "Provisioning Manager", "Go", "Генерирует ключи доступа, настраивает initial state")
+Component(status_tracker, "Status Tracker", "Go", "Отслеживает онлайн/офлайн статус устройств (по heartbeat)")
+Component(repository, "Device Repository", "Go", "Репозиторий для доступа к данным в БД")
+
+ContainerDb(device_db, "Device Registry", "PostgreSQL")
+
+Rel(api, registration, "Использует")
+Rel(api, provisioning, "Использует")
+Rel(api, status_tracker, "Использует")
+Rel(api, repository, "Использует")
+Rel(registration, repository, "Использует")
+Rel(provisioning, repository, "Использует")
+Rel(status_tracker, repository, "Использует")
+Rel(repository, device_db, "Чтение/запись", "SQL")
+
+@enduml

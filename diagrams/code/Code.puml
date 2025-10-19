@@ -1,0 +1,62 @@
+@startuml Диаграмма классов: Device Service
+
+class DeviceController {
+  + registerDevice()
+  + getDevice()
+  + updateDevice()
+  + listDevices()
+  + deleteDevice()
+}
+
+class DeviceService {
+  + registerDevice()
+  + getDevice()
+  + updateDevice()
+  + listUserDevices()
+  + updateStatus()
+}
+
+class DeviceRepository {
+  + save()
+  + findById()
+  + findByOwner()
+  + update()
+  + delete()
+}
+
+class Device {
+  - id: string
+  - ownerId: string
+  - name: string
+  - type: string
+  - status: string
+  + authenticate()
+  + updateStatus()
+}
+
+class DeviceProvisioner {
+  + generateCredentials()
+  + provisionDevice()
+}
+
+class PermissionClient {
+  + checkPermission()
+}
+
+' Связи
+DeviceController --> DeviceService
+DeviceController --> PermissionClient
+
+DeviceService --> DeviceRepository
+DeviceService --> DeviceProvisioner
+DeviceService --> PermissionClient
+
+DeviceRepository --> Device
+DeviceProvisioner --> Device
+
+note right of DeviceService
+  Основная бизнес-логика
+  управления устройствами
+end note
+
+@enduml

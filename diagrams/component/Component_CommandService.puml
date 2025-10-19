@@ -1,0 +1,27 @@
+@startuml Диаграмма компонентов "Command Service"
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Container(command_service, "Command Service", "Go")
+
+Component(api, "Command API", "Go", "Принимает команды от пользователей и API Gateway")
+Component(validator, "Command Validator", "Go", "Проверяет корректность команды и прав доступа")
+Component(dispatcher, "Command Dispatcher", "Go", "Маршрутизирует команды на целевые устройства")
+Component(processor, "Command Processor", "Go", "Обрабатывает команды в очереди, управляет таймаутами")
+Component(status_manager, "Status Manager", "Go", "Отслеживает и обновляет статус выполнения команд")
+Component(repository, "Command Repository", "Go", "Хранит историю и состояние команд")
+
+ContainerDb(command_db, "Command Store", "PostgreSQL")
+ContainerQueue(msg_broker, "Message Broker", "RabbitMQ")
+Container_Ext(device_service, "Device Service", "Go")
+
+Rel(api, validator, "Передает команду для проверки")
+Rel(validator, device_service, "Проверяет существование устройства и права", "gRPC")
+Rel(validator, dispatcher, "Передает валидную команду")
+Rel(dispatcher, processor, "Помещает команду в очередь обработки")
+Rel(processor, status_manager, "Обновляет статус выполнения")
+Rel(processor, msg_broker, "Публикует CommandStatusChanged", "AMQP")
+Rel(status_manager, repository, "Сохраняет изменения статуса")
+Rel(api, repository, "Запрашивает историю команд")
+Rel(repository, command_db, "Чтение/запись", "SQL")
+
+@enduml
